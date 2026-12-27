@@ -54,53 +54,62 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbze1Lc1fUXN5ddZseIecuV3B4CksBuQZArLI6aVzcfHFkIQen7tko3WNqsLxYk3m_v_hg/exec";
-    let currentDate = new Date();
-    let allBookings = [];
+    var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbze1Lc1fUXN5ddZseIecuV3B4CksBuQZArLI6aVzcfHFkIQen7tko3WNqsLxYk3m_v_hg/exec";
+    var currentDate = new Date();
+    var allBookings = [];
 
     renderCalendar();
 
     fetch(SCRIPT_URL)
-      .then(response => response.json())
-      .then(data => {
+      .then(function(response) { return response.json(); })
+      .then(function(data) {
         allBookings = data;
         renderCalendar();
       })
-      .catch(err => {
+      .catch(function(err) {
         console.log("Fetch error:", err);
       });
 
     function renderCalendar() {
-      const year = currentDate.getFullYear();
-      const month = currentDate.getMonth();
-      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      var year = currentDate.getFullYear();
+      var month = currentDate.getMonth();
+      var monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
       document.getElementById("monthYear").innerText = monthNames[month] + " " + year;
 
-      const firstDay = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const grid = document.getElementById("calendarGrid");
+      var firstDay = new Date(year, month, 1).getDay();
+      var daysInMonth = new Date(year, month + 1, 0).getDate();
+      var grid = document.getElementById("calendarGrid");
       grid.innerHTML = "";
 
-      for (let i = 0; i < firstDay; i++) {
-        grid.innerHTML += <div></div>;
+      for (var i = 0; i < firstDay; i++) {
+        var emptyDiv = document.createElement("div");
+        grid.appendChild(emptyDiv);
       }
 
-      for (let day = 1; day <= daysInMonth; day++) {
-        let mm = String(month + 1).padStart(2, '0');
-        let dd = String(day).padStart(2, '0');
-        let dateStr = ${year}-${mm}-${dd};
+      for (var day = 1; day <= daysInMonth; day++) {
+        var mm = String(month + 1).padStart(2, '0');
+        var dd = String(day).padStart(2, '0');
+        var dateStr = year + "-" + mm + "-" + dd;
         
-        let dayBookings = allBookings.filter(b => b.date === dateStr);
-        let hasFull = dayBookings.some(b => b.type === 'Full Meal');
+        var dayBookings = allBookings.filter(function(b) { return b.date === dateStr; });
+        var hasFull = dayBookings.some(function(b) { return b.type === "Full Meal"; });
         
-        let cellClass = hasFull ? 'booked' : 'free';
-        let label = hasFull ? '✅ Booked<br>(Sub. Free)' : '🟢 Free';
+        var cell = document.createElement("div");
+        cell.className = "cell " + (hasFull ? "booked" : "free");
+        cell.setAttribute("data-date", dateStr);
+        cell.onclick = function() { showDetails(this.getAttribute("data-date")); };
 
-        grid.innerHTML += `
-          <div class="cell ${cellClass}" onclick="showDetails('${dateStr}')">
-            <span class="date-num">${day}</span>
-            <span class="status-tag">${label}</span>
-          </div>`;
+        var numSpan = document.createElement("span");
+        numSpan.className = "date-num";
+        numSpan.innerText = day;
+
+        var tagSpan = document.createElement("span");
+        tagSpan.className = "status-tag";
+        tagSpan.innerHTML = hasFull ? "&#9989; Booked<br>(Sub. Free)" : "&#128994; Free";
+
+        cell.appendChild(numSpan);
+        cell.appendChild(tagSpan);
+        grid.appendChild(cell);
       }
     }
 
@@ -111,24 +120,29 @@
 
     function showDetails(dateStr) {
       document.getElementById("modalDate").innerText = "Date: " + dateStr;
-      let dayBookings = allBookings.filter(b => b.date === dateStr);
-      let content = "";
+      var dayBookings = allBookings.filter(function(b) { return b.date === dateStr; });
+      var modalContent = document.getElementById("modalContent");
+      modalContent.innerHTML = "";
 
       if (dayBookings.length === 0) {
-        content = "<p>Is din abhi tak koi booking nahi hai. Slot poori tarah khali hai!</p>";
+        modalContent.innerHTML = "<p>Is din abhi tak koi booking nahi hai. Slot poori tarah khali hai!</p>";
       } else {
-        dayBookings.forEach(b => {
-          content += `
-            <div class="entry-card">
-              <strong>Type:</strong> ${b.type}<br>
-              <strong>Donor Name:</strong> ${b.name}<br>
-              <strong>Venue:</strong> ${b.venue}<br>
-              <strong>Item:</strong> ${b.item}
-            </div>`;
-        });
-        content += <p style="font-size:12px; color:#555;"><em>Note: Full Meal booked hone par bhi aap Substitute (fruits/water/snacks) de sakte hain.</em></p>;
+        for (var j = 0; j < dayBookings.length; j++) {
+          var b = dayBookings[j];
+          var card = document.createElement("div");
+          card.className = "entry-card";
+          card.innerHTML = "<strong>Type:</strong> " + b.type + "<br>" +
+                           "<strong>Donor Name:</strong> " + b.name + "<br>" +
+                           "<strong>Venue:</strong> " + b.venue + "<br>" +
+                           "<strong>Item:</strong> " + b.item;
+          modalContent.appendChild(card);
+        }
+        var note = document.createElement("p");
+        note.style.fontSize = "12px";
+        note.style.color = "#555";
+        note.innerHTML = "<em>Note: Full Meal booked hone par bhi aap Substitute (fruits/water/snacks) de sakte hain.</em>";
+        modalContent.appendChild(note);
       }
-      document.getElementById("modalContent").innerHTML = content;
       document.getElementById("detailModal").style.display = "flex";
     }
 
