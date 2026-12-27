@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NGO Food Distribution Calendar</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 15px; text-align: center; }
+    .container { max-width: 600px; margin: auto; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+    h2 { color: #2c3e50; margin-bottom: 5px; }
+    .btn-book { display: inline-block; background: #28a745; color: #fff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; margin: 10px 0; }
+    .nav { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; }
+    .nav button { padding: 8px 14px; background: #007bff; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .day-name { font-weight: bold; padding: 8px 0; background: #e9ecef; border-radius: 4px; font-size: 13px; }
+    .cell { padding: 10px 4px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; min-height: 55px; display: flex; flex-direction: column; justify-content: space-between; }
+    .cell:hover { opacity: 0.85; }
+    .free { background: #e8f5e9; border-color: #81c784; }
+    .booked { background: #fff3cd; border-color: #ffca28; }
+    .date-num { font-weight: bold; font-size: 15px; }
+    .status-tag { font-size: 10px; font-weight: bold; margin-top: 4px; }
+    .free .status-tag { color: #2e7d32; }
+    .booked .status-tag { color: #b26a00; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+    .modal-box { background: #fff; padding: 20px; border-radius: 10px; max-width: 400px; width: 85%; text-align: left; }
+    .close-btn { background: #dc3545; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 15px; width: 100%; }
+    .entry-card { background: #f8f9fa; padding: 10px; border-left: 4px solid #007bff; margin-bottom: 10px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>NGO Food Distribution Calendar</h2>
+    <p style="font-size: 13px; color: #555;">Date par click karke booking detail dekhein ya nayi booking karein</p>
+    <a href="Web app url---https://script.google.com/macros/s/AKfycbze1Lc1fUXN5ddZseIecuV3B4CksBuQZArLI6aVzcfHFkIQen7tko3WNqsLxYk3m_v_hg/exec" target="_blank" class="btn-book">+ Nayi Booking Karein</a>
+    
+    <div class="nav">
+      <button onclick="changeMonth(-1)">&#9664; Prev</button>
+      <h3 id="monthYear" style="margin:0;"></h3>
+      <button onclick="changeMonth(1)">Next &#9654;</button>
+    </div>
+    
+    <div class="grid" id="dayHeaders">
+      <div class="day-name">Sun</div><div class="day-name">Mon</div><div class="day-name">Tue</div>
+      <div class="day-name">Wed</div><div class="day-name">Thu</div><div class="day-name">Fri</div><div class="day-name">Sat</div>
+    </div>
+    <div class="grid" id="calendarGrid" style="margin-top:5px;">Loading calendar...</div>
+  </div>
+
+  <div class="modal" id="detailModal">
+    <div class="modal-box">
+      <h3 id="modalDate" style="margin-top:0;"></h3>
+      <div id="modalContent"></div>
+      <button class="close-btn" onclick="closeModal()">Band Karein</button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "Web app url---https://script.google.com/macros/s/AKfycbze1Lc1fUXN5ddZseIecuV3B4CksBuQZArLI6aVzcfHFkIQen7tko3WNqsLxYk3m_v_hg/exec";
+    let currentDate = new Date();
+    let allBookings = [];
+
+    fetch(SCRIPT_URL)
+      .then(response => response.json())
+      .then(data => {
+        allBookings = data;
+        renderCalendar();
+      })
+      .catch(err => {
+        document.getElementById("calendarGrid").innerHTML = "Data load karne mein dikkat aayi. Page refresh karein.";
+      });
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+      document.getElementById("monthYear").innerText = monthNames[month] + " " + year;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < firstDay; i++) {
+        grid.innerHTML += <div></div>;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        let mm = String(month + 1).padStart(2, '0');
+        let dd = String(day).padStart(2, '0');
+        let dateStr = ${year}-${mm}-${dd};
+        
+        let dayBookings = allBookings.filter(b => b.date === dateStr);
+        let hasFull = dayBookings.some(b => b.type === 'Full Meal');
+        
+        let cellClass = hasFull ? 'booked' : 'free';
+        let label = hasFull ? '✅ Booked<br>(Sub. Free)' : '🟢 Free';
+
+        grid.innerHTML += `
+          <div class="cell ${cellClass}" onclick="showDetails('${dateStr}')">
+            <span class="date-num">${day}</span>
+            <span class="status-tag">${label}</span>
+          </div>`;
+      }
+    }
+
+    function changeMonth(step) {
+      currentDate.setMonth(currentDate.getMonth() + step);
+      renderCalendar();
+    }
+
+    function showDetails(dateStr) {
+      document.getElementById("modalDate").innerText = "Date: " + dateStr;
+      let dayBookings = allBookings.filter(b => b.date === dateStr);
+      let content = "";
+
+      if (dayBookings.length === 0) {
+        content = "<p>Is din abhi tak koi booking nahi hai. Slot poori tarah khali hai!</p>";
+      } else {
+        dayBookings.forEach(b => {
+          content += `
+            <div class="entry-card">
+              <strong>Type:</strong> ${b.type}<br>
+              <strong>Donor Name:</strong> ${b.name}<br>
+              <strong>Venue:</strong> ${b.venue}<br>
+              <strong>Item:</strong> ${b.item}
+            </div>`;
+        });
+        content += <p style="font-size:12px; color:#555;"><em>Note: Full Meal booked hone par bhi aap Substitute (fruits/water/snacks) de sakte hain.</em></p>;
+      }
+      document.getElementById("modalContent").innerHTML = content;
+      document.getElementById("detailModal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").style.display = "none";
+    }
+  </script>
+</body>
+</html>
