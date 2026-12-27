@@ -7,7 +7,6 @@
     body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 15px; text-align: center; }
     .container { max-width: 600px; margin: auto; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
     h2 { color: #2c3e50; margin-bottom: 5px; }
-    .btn-book { display: inline-block; background: #28a745; color: #fff; padding: 12px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; margin: 10px 0; }
     .nav { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; }
     .nav button { padding: 8px 14px; background: #007bff; color: #fff; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
@@ -20,17 +19,20 @@
     .status-tag { font-size: 10px; font-weight: bold; margin-top: 4px; }
     .free .status-tag { color: #2e7d32; }
     .booked .status-tag { color: #b26a00; }
-    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 999; }
     .modal-box { background: #fff; padding: 20px; border-radius: 10px; max-width: 400px; width: 85%; text-align: left; }
-    .close-btn { background: #dc3545; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-top: 15px; width: 100%; }
+    .btn-action { display: block; text-align: center; padding: 11px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px; color: #fff; }
+    .btn-full { background: #28a745; }
+    .btn-sub { background: #ff9800; }
+    .close-btn { background: #6c757d; color: #fff; border: none; padding: 10px; border-radius: 5px; cursor: pointer; margin-top: 12px; width: 100%; font-weight: bold; }
     .entry-card { background: #f8f9fa; padding: 10px; border-left: 4px solid #007bff; margin-bottom: 10px; border-radius: 4px; }
+    .alert-box { background: #fff3cd; color: #856404; padding: 8px; border-radius: 5px; font-size: 12px; font-weight: bold; margin-bottom: 10px; border: 1px solid #ffeeba; }
   </style>
 </head>
 <body>
   <div class="container">
     <h2>Ek Kosis Manavata Ke Naam</h2>
-    <p style="font-size: 13px; color: #555;">Date par click karke booking detail dekhein ya nayi booking karein</p>
-    <a href="https://forms.gle/J3EHsYyKsgcwjVA26" target="_blank" class="btn-book">+ Nayi Booking Karein</a>
+    <p style="font-size: 13px; color: #555;">Booking karne ya detail dekhne ke liye kisi bhi <strong>Date par click karein</strong></p>
     
     <div class="nav">
       <button onclick="changeMonth(-1)">&#9664; Prev</button>
@@ -55,6 +57,7 @@
 
   <script>
     var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbze1Lc1fUXN5ddZseIecuV3B4CksBuQZArLI6aVzcfHFkIQen7tko3WNqsLxYk3m_v_hg/exec";
+    var FORM_BASE = "https://docs.google.com/forms/d/e/1FAIpQLScpIZfHEqvtdHkLWABWC2KelLGK1UMMuyGrlB6AVyY6REUNCg/viewform?usp=pp_url";
     var currentDate = new Date();
     var allBookings = [];
 
@@ -92,7 +95,7 @@
         var dateStr = year + "-" + mm + "-" + dd;
         
         var dayBookings = allBookings.filter(function(b) { return b.date === dateStr; });
-        var hasFull = dayBookings.some(function(b) { return b.type === "Full Meal"; });
+        var hasFull = dayBookings.some(function(b) { return b.type.indexOf("Full Meal") !== -1; });
         
         var cell = document.createElement("div");
         cell.className = "cell " + (hasFull ? "booked" : "free");
@@ -121,28 +124,55 @@
     function showDetails(dateStr) {
       document.getElementById("modalDate").innerText = "Date: " + dateStr;
       var dayBookings = allBookings.filter(function(b) { return b.date === dateStr; });
+      var hasFull = dayBookings.some(function(b) { return b.type.indexOf("Full Meal") !== -1; });
       var modalContent = document.getElementById("modalContent");
       modalContent.innerHTML = "";
 
       if (dayBookings.length === 0) {
-        modalContent.innerHTML = "<p>Is din abhi tak koi booking nahi hai. Slot poori tarah khali hai!</p>";
+        modalContent.innerHTML = "<p style='color:#2e7d32; font-weight:bold;'>&#128994; Yeh slot poori tarah khali hai!</p>";
       } else {
         for (var j = 0; j < dayBookings.length; j++) {
           var b = dayBookings[j];
           var card = document.createElement("div");
           card.className = "entry-card";
           card.innerHTML = "<strong>Type:</strong> " + b.type + "<br>" +
-                           "<strong>Donor Name:</strong> " + b.name + "<br>" +
-                           "<strong>Venue:</strong> " + b.venue + "<br>" +
-                           "<strong>Item:</strong> " + b.item;
+                           "<strong>Sewak Name:</strong> " + b.name + "<br>" +
+                           "<strong>Food Item:</strong> " + b.item;
           modalContent.appendChild(card);
         }
-        var note = document.createElement("p");
-        note.style.fontSize = "12px";
-        note.style.color = "#555";
-        note.innerHTML = "<em>Note: Full Meal booked hone par bhi aap Substitute (fruits/water/snacks) de sakte hain.</em>";
-        modalContent.appendChild(note);
       }
+
+      var fullMealUrl = FORM_BASE + "&entry.1035022040=" + dateStr + "&entry.1244364345=Full+Meal";
+      var subUrl = FORM_BASE + "&entry.1035022040=" + dateStr + "&entry.1244364345=Substitute";
+
+      if (hasFull) {
+        var alertDiv = document.createElement("div");
+        alertDiv.className = "alert-box";
+        alertDiv.innerHTML = "&#9888;&#65039; Is din ka Full Meal Booked hai. Aap Substitute (fruits, water, snacks) ke liye booking kar sakte hain:";
+        modalContent.appendChild(alertDiv);
+
+        var subBtn = document.createElement("a");
+        subBtn.href = subUrl;
+        subBtn.target = "_blank";
+        subBtn.className = "btn-action btn-sub";
+        subBtn.innerText = "+ Substitute Book Karein";
+        modalContent.appendChild(subBtn);
+      } else {
+        var fullBtn = document.createElement("a");
+        fullBtn.href = fullMealUrl;
+        fullBtn.target = "_blank";
+        fullBtn.className = "btn-action btn-full";
+        fullBtn.innerText = "+ Full Meal Book Karein";
+        modalContent.appendChild(fullBtn);
+
+        var subBtn2 = document.createElement("a");
+        subBtn2.href = subUrl;
+        subBtn2.target = "_blank";
+        subBtn2.className = "btn-action btn-sub";
+        subBtn2.innerText = "+ Substitute Book Karein";
+        modalContent.appendChild(subBtn2);
+      }
+
       document.getElementById("detailModal").style.display = "flex";
     }
 
