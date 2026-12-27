@@ -28,9 +28,9 @@
 </head>
 <body>
   <div class="container">
-    <h2>NGO Food Distribution Calendar</h2>
+    <h2>Ek Kosis Manavata Ke Naam</h2>
     <p style="font-size: 13px; color: #555;">Date par click karke booking detail dekhein ya nayi booking karein</p>
-    <a href="https://forms.gle/J3EHsYyKsgcwjVA26</a>
+    <a href="https://forms.gle/J3EHsYyKsgcwjVA26" target="_blank" class="btn-book">+ Nayi Booking Karein</a>
     
     <div class="nav">
       <button onclick="changeMonth(-1)">&#9664; Prev</button>
@@ -58,6 +58,8 @@
     let currentDate = new Date();
     let allBookings = [];
 
+    renderCalendar();
+
     fetch(SCRIPT_URL)
       .then(response => response.json())
       .then(data => {
@@ -65,7 +67,7 @@
         renderCalendar();
       })
       .catch(err => {
-        document.getElementById("calendarGrid").innerHTML = "Data load karne mein dikkat aayi. Page refresh karein.";
+        console.log("Error fetching data:", err);
       });
 
     function renderCalendar() {
